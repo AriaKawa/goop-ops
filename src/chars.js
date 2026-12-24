@@ -1,14 +1,14 @@
 // Loads the sculpted .glb operators and animates them procedurally (leg/arm IK, recoil, hops, deaths).
 import{MeshoptSimplifier as MS}from'meshoptimizer';import * as THREE from 'three';import{GLTFLoader}from'three/addons/loaders/GLTFLoader.js';import{clone}from'three/addons/utils/SkeletonUtils.js';
-import{toon,ink}from'./toon.js';import{weaponMesh,HOLD,WEAPONS}from'./weapons.js';
+import{flat,ink}from'./toon.js';import{weaponMesh,HOLD,WEAPONS}from'./weapons.js';
 export const ROSTER={
   peanut:{name:'TheBurntPeanut',bio:'All shell, no limbs. Small target, quick feet, despite having none.',hp:95,speed:1.05,eye:1.34,r:.22,col:'#fbb94f'},
-  cloakzy:{name:'Cloakzy',bio:'Backwards cap, forwards aim. Snaps to the sights faster.',hp:100,speed:1,eye:1.68,r:.2,adsK:.85,col:'#5a68b8'},
-  hutch:{name:'HutchMF',bio:'A wall with a beard. Soaks up bullets, in no hurry.',hp:135,speed:.9,eye:1.62,r:.36,col:'#a2a2a6'},
-  gingy:{name:'Gingy',bio:'Pink beanie, full backpack. Carries extra grenades.',hp:100,speed:1.02,eye:1.55,r:.18,nades:3,col:'#f58a9b'},
-  summit:{name:'Summit1G',bio:'Half asleep until the last bullet. Steadier recoil.',hp:100,speed:1,eye:1.65,r:.2,recK:.78,col:'#d8232f'},
-  coconut:{name:'CoconutB',bio:'Head like a coconut, because it is one. Heals sooner.',hp:105,speed:.99,eye:1.7,r:.21,regen:.65,col:'#d08a48'},
-  gimmick:{name:'Gimmick',bio:'The moustache does the talking. Reloads quicker.',hp:100,speed:1,eye:1.62,r:.2,relK:.8,col:'#8d74ad'}};
+  cloakzy:{name:'Cloakzy',bio:'Backwards cap, forwards aim. Snaps to the sights faster.',hp:100,speed:1,eye:1.66,r:.2,adsK:.85,col:'#5a68b8'},
+  hutch:{name:'HutchMF',bio:'A wall with a beard. Soaks up bullets, in no hurry.',hp:135,speed:.9,eye:1.6,r:.36,col:'#a2a2a6'},
+  gingy:{name:'Gingy',bio:'Pink beanie, full backpack. Carries extra grenades.',hp:100,speed:1.02,eye:1.61,r:.18,nades:3,col:'#f58a9b'},
+  summit:{name:'Summit1G',bio:'Half asleep until the last bullet. Steadier recoil.',hp:100,speed:1,eye:1.66,r:.2,recK:.78,col:'#d8232f'},
+  coconut:{name:'CoconutB',bio:'Head like a coconut, because it is one. Heals sooner.',hp:105,speed:.99,eye:1.65,r:.21,regen:.65,col:'#d08a48'},
+  gimmick:{name:'Gimmick',bio:'The moustache does the talking. Reloads quicker.',hp:100,speed:1,eye:1.65,r:.2,relK:.8,col:'#8d74ad'}};
 export const IDS=Object.keys(ROSTER);const tpl={};
 export async function loadChars(models,prog){const L=new GLTFLoader();let n=0;for(const id of IDS){const g=await L.parseAsync(await models(id),'');let mesh;g.scene.traverse(o=>{if(o.isSkinnedMesh)mesh=o;});mesh.geometry.computeBoundingSphere();await MS.ready;const G=mesh.geometry,lo=new THREE.BufferGeometry();for(const k in G.attributes)lo.setAttribute(k,G.attributes[k]);const ix=new Uint32Array(G.index.array),po=G.attributes.position;const[li]=MS.simplify(ix,new Float32Array(po.array),3,Math.floor(ix.length*.22/3)*3,.02,[]);lo.setIndex(new THREE.BufferAttribute(li,1));lo.boundingSphere=G.boundingSphere;tpl[id]={scene:g.scene,geo:G,lo};prog?.(++n/IDS.length);await new Promise(r=>setTimeout(r));}}
 const V=()=>new THREE.Vector3(),Q=()=>new THREE.Quaternion(),a=V(),b=V(),c=V(),d=V(),q1=Q(),q2=Q(),UP=new THREE.Vector3(0,1,0),X=new THREE.Vector3(1,0,0);
@@ -22,11 +22,11 @@ const handCache={};export function fpHand(id,side){const k=id+side;if(k in handC
   const pos=[],nor=[],col=[],f=(at,i,arr,o)=>{a.fromBufferAttribute(at,i);if(o)a.sub(o);arr.push(a.dot(ou)*-s,a.dot(th),-a.dot(al));}; // hand space: x=back of hand, y=thumb, -z=along fingers
   for(let i=0;i<I.length;i+=3)if(ok(I[i])&&ok(I[i+1])&&ok(I[i+2]))for(let k=0;k<3;k++){const v=I[i+(s>0?k:k)];f(P,v,pos,w);f(N,v,nor);col.push(C.getX(v),C.getY(v),C.getZ(v));}
   const o=new THREE.BufferGeometry();o.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));o.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));o.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
-  const m=new THREE.Mesh(o,toon({vertexColors:true},.2));const G=new THREE.Group();G.add(m,new THREE.Mesh(o,ink(1.4,'#17121a',.004)));return handCache[k]=G;}
+  const m=new THREE.Mesh(o,flat({vertexColors:true}));const G=new THREE.Group();G.add(m,new THREE.Mesh(o,ink(1.4,'#17121a',.004)));return handCache[k]=G;}
 export class Char{
   constructor(id,o={}){this.id=id;this.root=clone(tpl[id].scene);this.B={};this.rest={};let mesh;this.root.traverse(n=>{if(n.isBone){this.B[n.name]=n;this.rest[n.name]=n.position.clone();}if(n.isSkinnedMesh)mesh=n;});this.root.rotation.order='YXZ';
-    this.mat=toon({vertexColors:true},.3);mesh.material=this.mat;mesh.castShadow=true;mesh.receiveShadow=false;const k=new THREE.SkinnedMesh(mesh.geometry,ink(o.enemy?2.1:1.5,o.enemy?'#a3121c':'#17121a'));k.bind(mesh.skeleton,mesh.bindMatrix);mesh.boundingSphere=k.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,1,0),2.3);mesh.parent.add(k);this.mesh=mesh;this.line=k;
-    this.gun=new THREE.Group();this.root.add(this.gun);this.ph=Math.random()*6;this.t=Math.random()*9;this.cr=0;this.rec=0;this.spd=0;this.lean=0;this.mv=new THREE.Vector2();this.blink=2;this.hurt=0;this.mouth=.6;this.dead=0;this.air=0;this.legs=!!this.B.footL;this.setGun(o.gun??'roaster',o.camo);}
+    this.mat=flat({vertexColors:true});mesh.material=this.mat;mesh.castShadow=true;mesh.receiveShadow=false;const k=new THREE.SkinnedMesh(mesh.geometry,ink(o.enemy?2.1:1.5,o.enemy?'#a3121c':'#17121a'));k.bind(mesh.skeleton,mesh.bindMatrix);mesh.boundingSphere=k.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,1,0),2.3);mesh.parent.add(k);this.mesh=mesh;this.line=k;
+    this.gun=new THREE.Group();this.root.add(this.gun);this.ph=Math.random()*6;this.t=Math.random()*9;this.cr=0;this.rec=0;this.spd=0;this.lean=0;this.mv=new THREE.Vector2();this.blink=2;this.hurt=0;this.mouth=1;this.dead=0;this.air=0;this.legs=!!this.B.footL;this.setGun(o.gun??'roaster',o.camo);}
   setGun(id,camo='factory'){if(this.gid==id&&this.camo==camo)return;this.gid=id;this.camo=camo;this.gun.clear();this.gm=weaponMesh(id,camo);this.gm.rotation.y=Math.PI;this.gun.add(this.gm);}
   wp(n,v){let o=this.B[n];v.setFromMatrixPosition(o.matrixWorld);return v;}
   aim(n,dir,rest){const B=this.B[n];B.parent.getWorldQuaternion(q1);d.copy(dir).normalize().applyQuaternion(q1.invert());B.quaternion.setFromUnitVectors(rest,d);B.updateMatrixWorld(true);}
@@ -36,10 +36,10 @@ export class Char{
   // s:{pos,yaw,pitch,vx,vz (local right/forward),crouch,ground,ads,reload(0..1 or 0),sprint,cheer}
   update(dt,s){const R=this.root,B=this.B,r=this.rest;this.t+=dt;R.position.copy(s.pos);this.mat.userData.flash.value=Math.max(0,this.hurt*.75);this.hurt=Math.max(0,this.hurt-dt*6);this.mat.userData.flashCol.value.set('#ff5a4a');
     this.rec=Math.max(0,this.rec-dt*9);this.blink-=dt;if(this.blink<-.12)this.blink=1.2+Math.random()*3.5;
-    if(s.dead){this.dead=Math.min(1,this.dead+dt*2.4);const e=1-(1-this.dead)**2,bo=this.dead<1?0:0;R.rotation.set(-e*1.5*(this.fall??1),s.yaw+Math.PI,0);R.position.y+=Math.sin(e*Math.PI)*.35+(this.id=='hutch'?.22:.12)*e;if(B.lids)B.lids.rotation.x=1.0*e;B.mouth.scale.set(1,1.4,1);this.gun.visible=false;if(this.legs)for(const k of['L','R']){for(const n of['lowerArm','hand','lowerLeg','foot']){B[n+k].position.copy(r[n+k]);B[n+k].quaternion.identity();}B['upperArm'+k].rotation.set(0,0,(k=='L'?1:-1)*e*1.1);B['lowerArm'+k].rotation.set(0,0,0);B['upperLeg'+k].rotation.set(-.5*e,0,(k=='L'?1:-1)*.25*e);B['lowerLeg'+k].rotation.set(.7*e,0,0);}else{B.spine.rotation.x=.4*e;B.chest.rotation.x=.5*e;B.head.rotation.x=.4*e;}return;}
+    if(s.dead){this.dead=Math.min(1,this.dead+dt*2.4);const e=1-(1-this.dead)**2,bo=this.dead<1?0:0;R.rotation.set(-e*1.5*(this.fall??1),s.yaw+Math.PI,0);R.position.y+=Math.sin(e*Math.PI)*.35+(this.id=='hutch'?.22:.12)*e;if(B.lids)B.lids.scale.setScalar(e>.3?1:.05);B.mouth.scale.set(1,1.15,1);this.gun.visible=false;if(this.legs)for(const k of['L','R']){for(const n of['lowerArm','hand','lowerLeg','foot']){B[n+k].position.copy(r[n+k]);B[n+k].quaternion.identity();}B['upperArm'+k].rotation.set(0,0,(k=='L'?1:-1)*e*1.1);B['lowerArm'+k].rotation.set(0,0,0);B['upperLeg'+k].rotation.set(-.5*e,0,(k=='L'?1:-1)*.25*e);B['lowerLeg'+k].rotation.set(.7*e,0,0);}else{B.spine.rotation.x=.4*e;B.chest.rotation.x=.5*e;B.head.rotation.x=.4*e;}return;}
     this.dead=0;this.gun.visible=true;R.rotation.set(0,s.yaw+Math.PI,0);
     this.cr=damp(this.cr,s.crouch?1:0,12,dt);this.mv.x=damp(this.mv.x,s.vx,10,dt);this.mv.y=damp(this.mv.y,s.vz,10,dt);const v=Math.hypot(this.mv.x,this.mv.y);this.air=damp(this.air,s.ground?0:1,12,dt);this.ph+=dt*(v>.3?3.2+v*1.55:0);const run=Math.min(1,v/5),P=s.pitch;
-    const talk=Math.max(this.rec>.1?1:0,s.cheer?.7+.3*Math.sin(this.t*9):0);this.mouth=damp(this.mouth,.62+talk*.7,14,dt);B.mouth.scale.set(1+talk*.08,this.mouth,1);B.lids.rotation.x=this.blink<0?1.15:s.ads?.22:-.12;
+    const talk=Math.max(this.rec>.1?1:0,s.cheer?.7+.3*Math.sin(this.t*9):0);this.mouth=damp(this.mouth,1+talk*.32,14,dt);B.mouth.scale.set(1+talk*.08,this.mouth,1);B.lids.scale.setScalar(this.blink<0?1:.05);
     if(!this.legs){ // the peanut hops
       const h=Math.abs(Math.sin(this.ph*.8)),sq=v>.3?(h<.25?(.25-h)*.7:0):Math.sin(this.t*2.4)*.012;B.hips.position.set(0,r.hips.y+h*.16*run,0);const sy=1-sq-this.cr*.3+this.air*.06,sx=1/Math.sqrt(Math.max(.4,sy));B.hips.scale.set(sx,sy,sx);const ln=this.mv.y*.035;
       B.hips.rotation.set(ln*.7,0,this.mv.x*.03);B.spine.rotation.set(ln*.5+this.cr*.25-Math.sin(this.ph*1.6)*.05*run,0,Math.sin(this.t*1.7)*.02);B.chest.rotation.set(-this.cr*.2-P*.18,0,Math.sin(this.ph*.8)*.05*run);B.head.rotation.set(-P*.55-this.cr*.12-this.rec*.12,0,Math.sin(this.t*1.7+1)*.03);

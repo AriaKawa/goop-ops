@@ -2,7 +2,11 @@
 import * as THREE from 'three';
 const ramp=new THREE.DataTexture(new Uint8Array([120,120,120,190,190,255,255,255]).slice(0,8),8,1,THREE.RedFormat);
 ramp.magFilter=ramp.minFilter=THREE.NearestFilter;ramp.needsUpdate=true;
+const two=new THREE.DataTexture(new Uint8Array([0,0,0,0,255,255,255,255]),8,1,THREE.RedFormat);two.magFilter=two.minFilter=THREE.NearestFilter;two.needsUpdate=true;
 export const uRes={value:new THREE.Vector2(1280,720)};
+// Characters: flat colour with one soft-tinted shadow tone, like the drawings.
+export function flat(p={}){const m=toon({...p,gradientMap:two},0),f=m.onBeforeCompile;m.onBeforeCompile=s=>{f(s);s.fragmentShader=s.fragmentShader.replace('outgoingLight=mix(outgoingLight,uFlashCol',`float lit=dot(reflectedLight.directDiffuse,vec3(.333))/max(.0001,dot(diffuseColor.rgb,vec3(.333)));
+      outgoingLight=diffuseColor.rgb*mix(vec3(.74,.7,.79),vec3(1.),smoothstep(.1,.2,lit));outgoingLight=mix(outgoingLight,uFlashCol`);};m.customProgramCacheKey=()=>'flat';return m;}
 export function toon(p={},rim=.35){
   const m=new THREE.MeshToonMaterial({gradientMap:ramp,...p});m.userData.flash={value:0};m.userData.flashCol={value:new THREE.Color('#fff')};
   m.onBeforeCompile=s=>{s.uniforms.uFlash=m.userData.flash;s.uniforms.uFlashCol=m.userData.flashCol;

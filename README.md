@@ -15,7 +15,7 @@ You need Node 20 or newer.
 
 | To change | Edit |
 |---|---|
-| How a character looks | `sculpt/characters.mjs`, or open `models/<name>.glb` in Blender and export over it with the same bone names |
+| How a character looks | `sculpt/characters.mjs` (faces are 2D outlines drawn onto the head; the tools are in `sculpt/kit.mjs`), or open `models/<name>.glb` in Blender and export over it with the same bone names |
 | Character names, blurbs, health, speed, perks | `ROSTER` at the top of `src/chars.js` |
 | Animation | `Char.update` in `src/chars.js` |
 | Guns (damage, recoil, shape), weapon skins | `src/weapons.js` |
