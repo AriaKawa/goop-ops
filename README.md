@@ -3,14 +3,14 @@
 A cel-shaded arcade shooter with seven characters from the BurntPeanut animated videos.
 Unofficial fan project, not affiliated with anyone it depicts.
 
-To play, open `goop-ops.html` in a browser. It works offline.
+To play, open `index.html` in a browser. It works offline, and GitHub Pages serves the same file as the website.
 
 ## Changing things
 
 You need Node 20 or newer.
 
     npm install
-    npm run build     # packs everything into goop-ops.html
+    npm run build     # packs everything into index.html
     npm run models    # only after editing a character's sculpt
 
 | To change | Edit |
