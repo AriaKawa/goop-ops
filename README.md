@@ -17,8 +17,11 @@ You need Node 20 or newer.
 |---|---|
 | How a character looks | `sculpt/characters.mjs` (faces are 2D outlines drawn onto the head; the tools are in `sculpt/kit.mjs`), or open `models/<name>.glb` in Blender and export over it with the same bone names |
 | Character names, blurbs, health, speed, perks | `ROSTER` at the top of `src/chars.js` |
-| Animation | `Char.update` in `src/chars.js` |
-| Guns (damage, recoil, shape), weapon skins | `src/weapons.js` |
+| Character animation | `Char.update` and `die` in `src/chars.js` |
+| Reload, bolt and pump animation | `src/anim.js` (key frames: time, then values) |
+| Gun kick, sway, sprint, swap | `src/viewmodel.js` (`KICK` is the shove per shot) |
+| Guns (damage, `rec` for aim climb, shape, painted textures), weapon skins | `src/weapons.js` |
+| Map lighting | `lit`, `sun` and `lamps` in `src/level.js`; how it is worked out is in `src/light.js` |
 | Maps | `src/level.js` (`nutville()` and `yard()`) |
 | Modes, bot difficulty, killstreaks, movement | `src/game.js` |
 | Menus, HUD, controls | `src/main.js`, `src/style.css` |

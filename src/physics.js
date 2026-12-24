@@ -7,7 +7,7 @@ export class World{
   ray(ox,oy,oz,dx,dy,dz,mx,see){ // returns {t,n,b} or null. see: skip boxes flagged seeThrough
     let bt=mx,hit=null,ax=0,sg=0;const s=++this.stamp,ix=1/(dx||1e-9),iy=1/(dy||1e-9),iz=1/(dz||1e-9);
     let ci=Math.floor(ox/4),cj=Math.floor(oz/4);const si=dx>0?1:-1,sj=dz>0?1:-1;let ti=((ci+(dx>0?1:0))*4-ox)*ix,tj=((cj+(dz>0?1:0))*4-oz)*iz;const di=Math.abs(4*ix),dj=Math.abs(4*iz);let t0=0;
-    for(let n=0;n<90&&t0<=bt;n++){const l=this.g.get(ci*1000+cj);if(l)for(const k of l){if(k.s==s)continue;k.s=s;if(see&&k.see)continue;
+    for(let n=0;n<90&&t0<=bt;n++){const l=this.g.get(ci*1000+cj);if(l)for(const k of l){if(k.s==s)continue;k.s=s;if(see&&k.see||see==2&&k.nl)continue;
         let a=(k.x0-ox)*ix,b=(k.x1-ox)*ix,q=0;if(a>b)[a,b]=[b,a];let lo=a,hi=b;
         a=(k.y0-oy)*iy;b=(k.y1-oy)*iy;if(a>b)[a,b]=[b,a];if(a>lo){lo=a;q=1;}if(b<hi)hi=b;
         a=(k.z0-oz)*iz;b=(k.z1-oz)*iz;if(a>b)[a,b]=[b,a];if(a>lo){lo=a;q=2;}if(b<hi)hi=b;
@@ -19,7 +19,7 @@ export class World{
   blocked(x,y,z,r,h){let q=null;this.near(x,z,r,k=>{if(!q&&x+r>k.x0&&x-r<k.x1&&z+r>k.z0&&z-r<k.z1&&y+h>k.y0&&y<k.y1)q=k;});return q;}
   move(p,v,dt,r,h,step=.48){ // p: feet. Slides on walls, climbs small steps. Returns grounded.
     for(const a of['x','z']){const d=v[a]*dt;if(!d)continue;const old=p[a];p[a]+=d;let k=this.blocked(p.x,p.y+.02,p.z,r,h-.04);
-      if(k){const up=k.y1-p.y;if(up<=step&&v.y<=.5&&!this.blocked(p.x,k.y1+.02,p.z,r,h-.04)){p.y=k.y1;}else{p[a]=old;v[a]=0;}}}
+      if(k){let ok=0;/* from the side of a staircase two steps can be in the way at once: take the higher one */for(let n=0;n<4&&k&&k.y1-p.y<=step&&v.y<=.5;n++){const y=k.y1;k=this.blocked(p.x,y+.02,p.z,r,h-.04);if(!k){p.y=y;ok=1;}else if(k.y1<=y)break;}if(!ok){p[a]=old;v[a]=0;}}}
     const dy=v.y*dt;p.y+=dy;let g=false;
     if(v.y<=0){const f=this.floor(p.x,p.z,p.y-dy+.05,r-.02);if(p.y<=f+.001||(p.y-f<.32&&v.y>-1.5&&v.y<=0&&p.g)){p.y=f;v.y=0;g=true;}}
     else{const k=this.blocked(p.x,p.y,p.z,r-.02,h);if(k){p.y=Math.min(p.y,k.y0-h-.001);v.y=0;}}
