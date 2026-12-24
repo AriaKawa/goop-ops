@@ -1,0 +1,11 @@
+import * as THREE from 'three';import{GLTFLoader}from'three/addons/loaders/GLTFLoader.js';import{toon,ink,uRes}from'./toon.js';
+const W=innerWidth,H=innerHeight,r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(W,H);document.body.append(r.domElement);uRes.value.set(W,H);
+r.toneMapping=THREE.NoToneMapping;const s=new THREE.Scene();s.background=new THREE.Color('#b9d4e4');
+s.add(new THREE.HemisphereLight('#ffffff','#a59aa8',1.35));const d=new THREE.DirectionalLight('#fff3dc',2.4);d.position.set(3,5,4);s.add(d);
+const ids=(new URLSearchParams(location.search).get('ids')||'peanut,cloakzy,hutch,gingy,summit,coconut,gimmick').split(','),ang=+(new URLSearchParams(location.search).get('a')||0),face=new URLSearchParams(location.search).get('face');
+const c=new THREE.PerspectiveCamera(20,W/H,.1,50);const L=new GLTFLoader();
+const sp=face?.72:1.05;c.position.set(0,face?1.55:1.05,face?ids.length*.72*W/H*0+4.6:ids.length*1.05/(W/H)/2/Math.tan(.1745)+.3);
+await Promise.all(ids.map(async(id,i)=>{const g=await L.loadAsync(window.MODELS?.[id]||'models/'+id+'.glb');g.scene.traverse(o=>{if(o.isSkinnedMesh){o.material=toon({vertexColors:true});const k=new THREE.SkinnedMesh(o.geometry,ink());k.bind(o.skeleton,o.bindMatrix);k.frustumCulled=o.frustumCulled=false;o.userData.k=k;}});
+  const ks=[];g.scene.traverse(o=>{if(o.userData.k)ks.push(o);});ks.forEach(o=>{o.parent.add(o.userData.k);o.userData.k=null;});
+  g.scene.position.x=(i-(ids.length-1)/2)*sp;if(face)g.scene.position.y={peanut:.35,cloakzy:-.17,hutch:-.1,gingy:-.02,summit:-.13,coconut:-.12,gimmick:-.1}[id];g.scene.rotation.y=ang;s.add(g.scene);}));
+r.render(s,c);await 0;r.render(s,c);document.title='ok';

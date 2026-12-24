@@ -1,1 +1,30 @@
-# goop-ops
+# Goop Ops
+
+A cel-shaded arcade shooter with seven characters from the BurntPeanut animated videos.
+Unofficial fan project, not affiliated with anyone it depicts.
+
+To play, open `goop-ops.html` in a browser. It works offline.
+
+## Changing things
+
+You need Node 20 or newer.
+
+    npm install
+    npm run build     # packs everything into goop-ops.html
+    npm run models    # only after editing a character's sculpt
+
+| To change | Edit |
+|---|---|
+| How a character looks | `sculpt/characters.mjs`, or open `models/<name>.glb` in Blender and export over it with the same bone names |
+| Character names, blurbs, health, speed, perks | `ROSTER` at the top of `src/chars.js` |
+| Animation | `Char.update` in `src/chars.js` |
+| Guns (damage, recoil, shape), weapon skins | `src/weapons.js` |
+| Maps | `src/level.js` (`nutville()` and `yard()`) |
+| Modes, bot difficulty, killstreaks, movement | `src/game.js` |
+| Menus, HUD, controls | `src/main.js`, `src/style.css` |
+| Outline thickness and shading steps | `src/toon.js` |
+| Sounds (all synthesised) | `src/audio.js` |
+
+If you edit a model in Blender, don't run `npm run models` afterwards, because it overwrites the `.glb` files.
+
+Uses three.js (MIT), meshoptimizer (MIT) and the Lilita One font (OFL).
