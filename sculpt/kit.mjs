@@ -1,7 +1,7 @@
 // Modelling kit: smooth lofted solids plus "drawn" shapes (flat patches and ink strokes) projected onto them.
 import*as THREE from'three';import{mesh as nets,autoBounds}from'./sdf.mjs';import{writeGLB}from'./glb.mjs';import{MeshoptSimplifier as MS}from'meshoptimizer';await MS.ready;
 const{sin,cos,abs,min,max,hypot,PI,sign}=Math;
-export const INK='#0e0b10';
+export const INK='#0e0b10';const FINE=.62; // drawn lines are this much of their written width
 const V=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],dif=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],nrm=a=>{const l=hypot(...a)||1;return[a[0]/l,a[1]/l,a[2]/l];};
 const cat=(a,b,c,d,t)=>{const m=(c-a)/2,n=(d-b)/2,t2=t*t,t3=t2*t;return(2*t3-3*t2+1)*b+(t3-2*t2+t)*m+(-2*t3+3*t2)*c+(t3-t2)*n;};
 const lin=h=>[1,3,5].map(i=>{const c=parseInt(h.substr(i,2),16)/255;return c<=.04045?c/12.92:((c+.055)/1.055)**2.4;});
@@ -52,7 +52,7 @@ const cen=o=>o.reduce((a,p)=>[a[0]+p[0]/o.length,a[1]+p[1]/o.length],[0,0]);
 export const patch=(outline,base,{proj=front,lift=.002,step=.02,c}={})=>{const{P,T}=flat(THREE.ShapeUtils.triangulateShape(outline.map(p=>new THREE.Vector2(...p)),[]),outline,step);return drape(P,T,base,proj,lift,c??cen(outline));};
 /* ink line; w = width, tapered at open ends unless blunt */
 export const stroke=(pts,base,{proj=front,lift=.0035,w=.008,closed=0,blunt=0,step=.014}={})=>{let q=[];for(let i=0;i<pts.length-(closed?0:1);i++){const a=pts[i],b=pts[(i+1)%pts.length],n=Math.ceil(hypot(a[0]-b[0],a[1]-b[1])/step)||1;for(let s=0;s<n;s++)q.push([a[0]+(b[0]-a[0])*s/n,a[1]+(b[1]-a[1])*s/n]);}if(!closed)q.push(pts.at(-1).slice(0,2));
-  const n=q.length,P=[],T=[];for(let i=0;i<n;i++){const a=q[closed?(i+n-1)%n:max(0,i-1)],b=q[closed?(i+1)%n:min(n-1,i+1)],l=hypot(b[0]-a[0],b[1]-a[1])||1,t=n>1?i/(n-1):0,k=w/2*(closed||blunt?1:max(.12,Math.min(1,Math.sqrt(sin(PI*t))*1.15))),nx=-(b[1]-a[1])/l*k,ny=(b[0]-a[0])/l*k;P.push([q[i][0]+nx,q[i][1]+ny],[q[i][0]-nx,q[i][1]-ny]);}
+  w*=FINE;const n=q.length,P=[],T=[];for(let i=0;i<n;i++){const a=q[closed?(i+n-1)%n:max(0,i-1)],b=q[closed?(i+1)%n:min(n-1,i+1)],l=hypot(b[0]-a[0],b[1]-a[1])||1,t=n>1?i/(n-1):0,k=w/2*(closed||blunt?1:max(.12,Math.min(1,Math.sqrt(sin(PI*t))*1.15))),nx=-(b[1]-a[1])/l*k,ny=(b[0]-a[0])/l*k;P.push([q[i][0]+nx,q[i][1]+ny],[q[i][0]-nx,q[i][1]-ny]);}
   for(let i=0;i<n-(closed?0:1);i++){const a=i*2,b=((i+1)%n)*2;T.push([a,b,b+1],[a,b+1,a+1]);}const g=drape(P,T,base,proj,lift,cen(q)),d=(a,b)=>hypot(...dif(g.P[a],g.P[b])),e=(a,b)=>hypot(P[a][0]-P[b][0],P[a][1]-P[b][1]);g.I=g.I.filter(([a,b,c])=>max(d(a,b),d(b,c),d(c,a))<2.6*max(e(a,b),e(b,c),e(c,a))+.003);return g;};
 /* raised shape with rounded edge: hair, moustache, straps */
 export const slab=(outline,base,{proj=front,h=.012,sink=.012,step=.02,c}={})=>{const n=outline.length,C=c??cen(outline);let ar=0;outline.forEach((p,i)=>{const q=outline[(i+1)%n];ar+=p[0]*q[1]-q[0]*p[1];});const ins=k=>outline.map((p,i)=>{const a=outline[(i+n-1)%n],b=outline[(i+1)%n],l=hypot(b[0]-a[0],b[1]-a[1])||1,s=ar>0?1:-1;return[p[0]-(b[1]-a[1])/l*s*k,p[1]+(b[0]-a[0])/l*s*k];});
@@ -63,7 +63,7 @@ export const slab=(outline,base,{proj=front,h=.012,sink=.012,step=.02,c}={})=>{c
   const E={};for(const[x,y,z]of t.I)for(const[u,v]of[[x,y],[y,z],[z,x]])E[u+'_'+v]=1;const flip=E['0_1'];const W=I.slice(t.I.length).map(([x,y,z])=>flip?[x,z,y]:[x,y,z]);
   const N=Q.map(()=>[0,0,0]),F=[...t.I,...W];for(const[x,y,z]of F){const m=cr(dif(Q[y],Q[x]),dif(Q[z],Q[x]));for(const k of[x,y,z])for(let q=0;q<3;q++)N[k][q]+=m[q];}return{P:Q,I:F,N:N.map(nrm)};};
 /* ink along the line where two solids meet */
-export function seam(A,B,r=.003,keep){const box=(g,t)=>{const p=t.map(i=>g.P[i]);return[0,1,2].map(q=>[min(p[0][q],p[1][q],p[2][q]),max(p[0][q],p[1][q],p[2][q])]);};const bb=g=>g.I.reduce((a,t)=>{const b=box(g,t);return a.map((v,q)=>[min(v[0],b[q][0]),max(v[1],b[q][1])]);},[[9,-9],[9,-9],[9,-9]]);const ba=bb(A),bB=bb(B),ov=(a,b)=>a.every((v,q)=>v[0]<=b[q][1]&&v[1]>=b[q][0]);
+export function seam(A,B,r=.003,keep){r*=FINE;const box=(g,t)=>{const p=t.map(i=>g.P[i]);return[0,1,2].map(q=>[min(p[0][q],p[1][q],p[2][q]),max(p[0][q],p[1][q],p[2][q])]);};const bb=g=>g.I.reduce((a,t)=>{const b=box(g,t);return a.map((v,q)=>[min(v[0],b[q][0]),max(v[1],b[q][1])]);},[[9,-9],[9,-9],[9,-9]]);const ba=bb(A),bB=bb(B),ov=(a,b)=>a.every((v,q)=>v[0]<=b[q][1]&&v[1]>=b[q][0]);
   const ta=A.I.map(t=>[t,box(A,t)]).filter(t=>ov(t[1],bB)),tb=B.I.map(t=>[t,box(B,t)]).filter(t=>ov(t[1],ba)),P=[],I=[],N=[];
   const cut=(p,q,g,t)=>{const a=g.P[t[0]],e1=dif(g.P[t[1]],a),e2=dif(g.P[t[2]],a),d=dif(q,p),h=cr(d,e2),k=dot(e1,h);if(abs(k)<1e-15)return;const s=dif(p,a),u=dot(s,h)/k;if(u<0||u>1)return;const w=cr(s,e1),v=dot(d,w)/k;if(v<0||u+v>1)return;const m=dot(e2,w)/k;if(m>=0&&m<=1)return V(p,d,m);};
   for(const[x,bx]of ta)for(const[y,by]of tb)if(ov(bx,by)){const h=[];for(const[g,t,o,u]of[[A,x,B,y],[B,y,A,x]])for(let e=0;e<3;e++){const c=cut(g.P[t[e]],g.P[t[(e+1)%3]],o,u);if(c)h.push(c);}if(h.length<2)continue;let a=h[0],b=h[1];for(const c of h)if(hypot(...dif(c,a))>hypot(...dif(b,a)))b=c;const l=hypot(...dif(b,a));if(l<1e-5||keep&&!keep(a))continue;

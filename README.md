@@ -17,6 +17,7 @@ You need Node 20 or newer.
 |---|---|
 | How a character looks | `sculpt/characters.mjs` (faces are 2D outlines drawn onto the head; the tools are in `sculpt/kit.mjs`), or open `models/<name>.glb` in Blender and export over it with the same bone names |
 | Character names, blurbs, health, speed, perks | `ROSTER` at the top of `src/chars.js` |
+| What a character's parts are made of (skin, cotton, denim, hair, shell…) | `STUFF` in `src/chars.js` matches each model colour to a material; the materials are layers 16 to 25 in `src/surface.js`; creases, stubble and dirt are in `body` in `src/toon.js` |
 | Character animation | `Char.update` and `die` in `src/chars.js` |
 | Reload, bolt and pump animation | `src/anim.js` (key frames: time, then values) |
 | Gun kick, sway, sprint, swap | `src/viewmodel.js` (`KICK` is the shove per shot) |

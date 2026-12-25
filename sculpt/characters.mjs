@@ -32,8 +32,6 @@ function person(id,o){
   const shoe=move(loft([[0,.052,.098,-.098,2.2],[.035,.058,.1,-.1,2.2],[.07,.05,.075,-.088,2],[.1,.035,.03,-.07,2]],{lo:.002,hi:.015,n:24}),([x,y,z])=>[x+F[0]-.004,y,z*1.22+.052]);
   for(const s of['L','R']){const g=s=='L'?x=>x:mirror,a=g(leg);f.add(o.pants,a,['upperLeg'+s,'lowerLeg'+s]);const b=g(shoe);f.add(o.shoe??'#26262b',b,'foot'+s);f.add(INK,seam(b,a),'foot'+s);}
   if(!o.pelvis){f.add(INK,stroke([[.004,H-.06],[.006,H-.12],[0,H-.172]],[pel,leg,mirror(leg)],{w:.007}),'hips');for(const s of[1,-1])f.add(INK,stroke(curve([[s*.128,H-.075],[s*.106,H-.1],[s*.075,H-.092]],0),[pel,leg,mirror(leg)],{w:.006}),'hips');}
-  // soft creases on the shirt
-  for(const q of o.creases??[[[.142,H+.02],[.118,H+.05],[.106,H+.1]],[[-.146,H+.0],[-.12,H+.02],[-.112,H+.06]],[[.125,T-.2],[.1,T-.215],[.082,T-.25]],[[-.125,T-.2],[-.1,T-.215],[-.082,T-.25]]])f.add(INK,stroke(curve(q,0),[torso],{w:.0065}),body);
   return{f,torso,yc,T,H,skin,S,E,W};}
 
 /* Head tools. Everything is measured from the head centre (x, y). */
@@ -108,8 +106,7 @@ gimmick(){const b=person('gimmick',{skin:'#f3bf9e',shirt:'#735e86',pants:'#4c4f5
   const mu=clay(U(.005,...mo),.0055);k.add('#573321',mu);k.add(INK,seam(mu,h,.0022));for(const s of[1,-1])for(const x of[.03,.062])k.add(INK,stroke([[s*x,yc-.072],[s*(x+.004),yc-.094]],[mu],{w:.0045}));
   b.f.save();},
 
-gingy(){const b=person('gingy',{skin:'#f1dccb',shirt:'#a27cbd',pants:'#444248',wide:.84,sh:.142,arm:.027,leg:.052,legx:.074,neck:.036,hand:.95,sleeve:[.058,.07,.06],sleeveTo:.6,head:1.585,top:1.33,hip:.78,
-    creases:[[[.108,.83],[.088,.86],[.08,.9]],[[-.108,.83],[-.088,.86],[-.08,.9]]]}),{yc}=b;
+gingy(){const b=person('gingy',{skin:'#f1dccb',shirt:'#a27cbd',pants:'#444248',wide:.84,sh:.142,arm:.027,leg:.052,legx:.074,neck:.036,hand:.95,sleeve:[.058,.07,.06],sleeveTo:.6,head:1.585,top:1.33,hip:.78}),{yc}=b;
   const h=loft([[yc-.2,.044,.098,-.01],[yc-.165,.074,.12,-.05],[yc-.08,.11,.13,-.1],[yc+.02,.13,.13,-.125],[yc+.12,.134,.124,-.135],[yc+.2,.11,.095,-.12]],{lo:.016,hi:.03});b.f.add(b.skin,h,'head');const k=face(b,h);
   const hair='#ee6a22',root='#c94a1a';
   // hair: a heavy curtain behind plus locks in front of the shoulders
@@ -144,8 +141,7 @@ coconut(){const b=person('coconut',{skin:'#f4d5bd',shirt:'#8a3a4c',pants:'#3a3b4
   b.f.save();},
 
 hutch(){const T=1.33,H=.62,torso=loft([[.4,.3,.27,-.2],[.47,.385,.36,-.26],[.62,.415,.4,-.27],[.82,.375,.35,-.235],[1.02,.298,.25,-.185],[1.18,.226,.16,-.14],[1.29,.16,.1,-.1],[1.325,.11,.08,-.08]],{n:44,lo:.02,hi:.02,sq:2.25});
-  const cr2=[];for(const[x,y,l,d]of[[-.33,.47,.1,-.03],[-.2,.44,.09,-.02],[-.06,.43,.24,-.02],[.06,.43,.09,-.005],[.2,.44,.1,.02],[.31,.465,.14,.04]])cr2.push([[x+d,y+l],[x+d*.2,y+l*.5],[x-d*.1,y+l*.18],[x+d*.5,y]]);
-  const b=person('hutch',{skin:'#f1ceb9',shirt:'#b3b3b3',pants:'#3b3b3d',hip:H,top:T,sh:.225,arm:.056,leg:.12,legx:.15,neck:.07,hand:1.42,sleeve:[.098,.112,.116],head:1.56,torso,creases:cr2,pelvis:loft([[.36,.262,.17,-.16],[.43,.3,.25,-.2],[.5,.32,.28,-.22]],{lo:.06,hi:.02,n:32}),eyeZ:.12}),{yc}=b;
+  const b=person('hutch',{skin:'#f1ceb9',shirt:'#b3b3b3',pants:'#3b3b3d',hip:H,top:T,sh:.225,arm:.056,leg:.12,legx:.15,neck:.07,hand:1.42,sleeve:[.098,.112,.116],head:1.56,torso,pelvis:loft([[.36,.262,.17,-.16],[.43,.3,.25,-.2],[.5,.32,.28,-.22]],{lo:.06,hi:.02,n:32}),eyeZ:.12}),{yc}=b;
   const h=loft([[yc-.16,.1,.115,-.06],[yc-.1,.13,.138,-.1],[yc,.144,.142,-.132],[yc+.1,.146,.136,-.145],[yc+.18,.12,.105,-.12]],{lo:.03,hi:.03,sq:2.5});b.f.add(b.skin,h,'head');const k=face(b,h);
   k.ears(.15,{y:0,r:[.022,.045,.032]});
   k.decal('#5d2a14',[[-.24,.1],[-.24,-.06],[-.12,-.1],[.12,-.1],[.24,-.06],[.24,.1],[.12,.12],[-.12,.12]],{proj:(u,y)=>wrap(0,.145)(u+.145*PI,y),lift:.003});

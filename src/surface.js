@@ -11,7 +11,7 @@ function bake(S,ids,done){const K=S/1024;let C,H,sd=3;const R=()=>(sd=(sd*16807)
   // tiling noise, as a set of sheets from coarse to fine so patterns don't visibly repeat inside a tile
   const N=512,M=N-1,sheet=f0=>{const nz=new Float32Array(N*N);let amp=1;for(let f=f0;f<=256;f*=2){const g=new Float32Array(f*f).map(()=>R());const ix=new Int32Array(N),jx=new Int32Array(N),ax=new Float32Array(N);for(let x=0;x<N;x++){const u=x*f/N,X=u|0,a=u-X;ix[x]=X;jx[x]=(X+1)%f;ax[x]=a*a*(3-2*a);}for(let y=0;y<N;y++){const B=ax[y],a0=ix[y]*f,a1=jx[y]*f;for(let x=0;x<N;x++){const A=ax[x],X=ix[x],X1=jx[x];nz[y*N+x]+=amp*((g[a0+X]*(1-A)+g[a0+X1]*A)*(1-B)+(g[a1+X]*(1-A)+g[a1+X1]*A)*B);}}amp*=.56;}let lo=9,hi=-9;for(const v of nz){lo=Math.min(lo,v);hi=Math.max(hi,v);}for(let i=0;i<nz.length;i++)nz[i]=(nz[i]-lo)/(hi-lo);return nz;};
   const SH=[4,8,16,32,64,128].map(sheet),look=(nz,x,y)=>{const X=Math.floor(x),Y=Math.floor(y),a=x-X,b=y-Y,i=(Y&M)*N,j=((Y+1)&M)*N;return(nz[i+(X&M)]*(1-a)+nz[i+((X+1)&M)]*a)*(1-b)+(nz[j+(X&M)]*(1-a)+nz[j+((X+1)&M)]*a)*b;};
-  const LG=Array.from({length:64},(_,i)=>Math.min(5,Math.max(0,Math.round(Math.log2(Math.max(1,i))))));
+  const LG=Array.from({length:129},(_,i)=>Math.min(5,Math.max(0,Math.round(Math.log2(Math.max(1,i))))));
   const no=(u,v,sx=1,sy=sx,o=0)=>sx==sy?look(SH[LG[sx]],(u+o*.37)*N,(v+o*.71)*N):look(SH[0],(u*sx+o*.37)*N,(v*sy+o*.71)*N);
   const ss=(a,b,x)=>{x=(x-a)/(b-a);x=x<0?0:x>1?1:x;return x*x*(3-2*x);},mx=(a,b,t)=>a+(b-a)*t;
   // hand-placed marks (scratches, cracks, chips) drawn to a canvas, then read back as masks
@@ -57,19 +57,35 @@ function bake(S,ids,done){const K=S/1024;let C,H,sd=3;const R=()=>(sd=(sd*16807)
     14:()=>make(14,8,(u,v,i,o)=>{const a=no(u,v,9,2,1),b=no(u,v,26,7,3),r=Math.abs(a-.5)*2,c=ss(.0,.35,r);put(o,(.36+.62*c)*(.7+.6*b));o.h=.15+.6*c+.2*(b-.5);o.s=.04;over(o,.22,.28,.12,ss(.58,.8,no(u,v,3,3,7))*.6);}),
     15:()=>{const g1=marks((g,w)=>{for(let i=0;i<2600;i++){const v=30+R()*225|0;g.save();g.scale(K,K);g.translate(rr(0,1024),rr(0,1024));g.rotate(rr(0,6));g.fillStyle=`rgb(${v},${R()*255|0},0)`;g.beginPath();g.ellipse(0,0,rr(12,24),rr(6,11),0,0,7);g.fill();g.restore();}});make(15,4,(u,v,i,o)=>{const b=g1[i*4]/255,m=g1[i*4+1]/255;put(o,(.25+.8*b)*(.85+.4*m),(.25+.8*b),(.25+.8*b)*.8);o.h=b;o.s=.15;});}
   };
+  // ---- what the characters are made of (tiles are 20 to 40 cm, see BODY)
+  const fold=(u,v,o)=>{const a=1-Math.abs(no(u,v,1,1,o)-.5)*2,b=1-Math.abs(no(u,v,3,3,o+2)-.5)*2;return a*a*.75+b*b*.3;}; // creased cloth
+  Object.assign(mk,{
+    16:()=>{const c=marks((g,w)=>{for(let i=0;i<26;i++)crack(g,w,R()*1024,R()*1024,rr(0,6),7,1.6,'#f00');});make(16,2.6,(u,v,i,o)=>{const a=no(u,v,3),b=no(u,v,12,12,2),p=no(u,v,64,64,1),d=no(u,v,128,128,4),k=c[i*4]/255;const t=.84+.2*a+.12*(b-.5)-.16*ss(.6,.85,p);put(o,t*1.03,t*(.97-.1*b),t*(.95-.13*b));o.h=.5+.3*(b-.5)+.42*(p-.5)+.2*(d-.5)-k*.35;o.s=.34-.2*d;const fr=ss(.79,.84,no(u,v,32,32,7));over(o,.45,.29,.2,fr*.45);over(o,.3,.2,.16,k*.3);});},
+    17:()=>make(17,11,(u,v,i,o)=>{const f=fold(u,v,3),x=(u*56)%1,y=(v*64+Math.abs(x-.5)*1.1)%1,kn=Math.sin(x*Math.PI)*(.55+.45*Math.sin(y*Math.PI)),h=no(u,v,128,40,2),a=no(u,v,2,2,4),pl=ss(.74,.8,no(u,v,64,64,5));put(o,(.62+.26*kn+.2*(h-.5)+.2*a)*(1+.14*pl));o.h=.3+.12*f+.05*kn+.03*pl+.05*h;o.s=.03;over(o,.17,.13,.1,ss(.6,.95,no(u,v,4,4,9)*.75+no(u,v,16,16,1)*.25)*.28);}),
+    18:()=>make(18,11,(u,v,i,o)=>{const f=fold(u,v*.999,6),tw=Math.abs(((u+v)*84)%1-.5)*2,h=no(u,v,100,6,1),a=no(u,v,3,3,8),b=no(u,v,16,16,2);put(o,.56+.2*tw+.24*(h-.5)+.3*ss(.55,1.,f)+.24*(a-.4));o.h=.3+.14*f+.05*tw+.05*(b-.5);o.s=.04;over(o,.3,.24,.17,ss(.55,.95,no(u,v,4,4,3)*.75+b*.25)*.3);}),
+    19:()=>make(19,5,(u,v,i,o)=>{const x=Math.sin(u*Math.PI*2*44),y=Math.sin(v*Math.PI*2*44),w=x*y>0?Math.abs(x):Math.abs(y),a=no(u,v,3),b=no(u,v,14,14,2);put(o,.66+.22*w+.26*(a-.4)+.14*(b-.5));o.h=.4+.12*w+.5*a;o.s=.06;over(o,.52,.47,.4,ss(.63,.8,no(u,v,6,6,5)*.6+b*.4)*.4);over(o,.14,.11,.09,ss(.55,.85,no(u,v,4,4,8))*.45);}),
+    20:()=>make(20,9,(u,v,i,o)=>{const q=u*13,x=q-Math.floor(q),r=Math.sin(x*Math.PI),y=(v*30+Math.abs(x-.5)*1.3+Math.floor(q)*.5)%1,k=Math.sin(y*Math.PI),h=no(u,v,128,128,1),a=no(u,v,3);put(o,(.42+.42*r*(.6+.4*k)+.2*(h-.5))*(.86+.3*a));o.h=.2+.5*r+.16*k*r+.1*(h-.5);o.s=.02;over(o,.2,.15,.11,ss(.55,.85,no(u,v,5,5,6))*.55);}),
+    21:()=>make(21,7,(u,v,i,o)=>{const w=(no(u,v,3,3,2)-.5)*.09,c=no(u+w,v,14,1,1),s1=no(u+w,v,44,2,4),s2=no(u+w*.8,v,110,3,7);const t=c*.35+s1*.35+s2*.3;put(o,.3+1.15*ss(.2,.85,t));o.h=c*.55+s1*.35+s2*.25;o.s=.2+.35*s1;over(o,.22,.17,.13,ss(.6,.85,no(u,v,6,6,9))*.35);}),
+    22:()=>{const c=marks((g,w)=>{scr(g,w,130,'#f00',90,2.4);});make(22,5,(u,v,i,o)=>{const a=no(u,v,3),b=no(u,v,28,28,2),r=1-Math.abs(no(u,v,10,10,4)-.5)*2,k=c[i*4]/255;put(o,.8+.3*(a-.5)+.2*(b-.5));o.h=.4+.3*r+.2*(b-.5)-k*.2;o.s=.5-.3*a;over(o,.42,.37,.31,k*.5+ss(.86,.97,r)*.3);over(o,.33,.27,.2,ss(.45,.8,no(u,v,4,4,8))*.6);});},
+    23:()=>make(23,11,(u,v,i,o)=>{const w=(no(u,v,5,5,2)-.5)*.13,x=Math.abs(((u+w)*7)%1-.5)*2,y=Math.abs((v*6+w*4+Math.floor((u+w)*7)*.5)%1-.5)*2,rx=ss(.62,.96,x),ry=ss(.74,.98,y),r=Math.max(rx,ry*.85),f=no(u,v,60,5,3),b=no(u,v,20,20,6),p=ss(.68,.84,no(u,v,24,24,8));const t=.62+.3*r+.3*(f-.5)+.22*(b-.5)-.3*p*(1-r);put(o,t,t*.94,t*.84);o.h=.25+.42*r+.14*(f-.5)+.16*(b-.5)-.16*p;o.s=.1;over(o,.3,.2,.12,ss(.5,.85,no(u,v,4,4,7)*.6+b*.4)*(1-r*.6)*.6);}),
+    24:()=>make(24,9,(u,v,i,o)=>{const w=(no(u,v,3,3,1)-.5)*.16,a=no(u+w,v,20,2,2),b=no(u+w,v,70,4,5),c=no(u,v,8,8,3),t=a*.5+b*.5;put(o,.4+.85*t,(.4+.85*t)*.93,(.4+.85*t)*.85);o.h=a*.6+b*.5;o.s=.06;over(o,.2,.12,.07,ss(.5,.8,c)*.6);}),
+    25:()=>make(25,5,(u,v,i,o)=>{const x=Math.sin(u*Math.PI*2*36),y=Math.sin(v*Math.PI*2*36),w=x*y>0?Math.abs(x):Math.abs(y),f=fold(u,v,8),b=no(u,v,14,14,2);put(o,.62+.26*w+.3*(no(u,v,2,2,1)-.4));o.h=.2+.1*w+.4*f;o.s=.13;over(o,.38,.32,.24,ss(.5,.82,no(u,v,4,4,5)*.6+b*.4)*.55);})});
   for(const k of ids){sd=101+k*977;C=new Uint8Array(S*S*4);H=new Uint8Array(S*S*4);mk[k]();done(k,C,H);}}
-let made;
 // GLSL: paint a surface. c is the object's own colour; gives colour, gloss and slope
 export const SURF=`uniform mediump sampler2DArray uCol,uNrm;varying vec2 vS;varying float vM;`;
-export function surfaces(){if(made)return made;const S=matchMedia('(pointer:coarse)').matches?512:1024,n=S*S*4,C=new Uint8Array(n*COUNT).fill(200),H=new Uint8Array(n*COUNT);
-  for(let i=0;i<C.length;i+=4){C[i+3]=255;H[i]=H[i+1]=127;H[i+2]=30;H[i+3]=127;}
-  const T=(d,cs)=>{const t=new THREE.DataArrayTexture(d,S,S,COUNT);t.colorSpace=cs;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=S>512?4:2;t.needsUpdate=true;return t;};
-  const col=T(C,THREE.SRGBColorSpace),nrm=T(H,THREE.NoColorSpace);made={col,nrm,raw:[C,H,S],ready:false};
-  // the slowest layers first, handed out one at a time to a few workers. If workers aren't allowed, do it here.
-  const todo=[1,5,4,7,9,3,2,10,8,6,14,15,0,11,12,13];let left=COUNT;const got=(k,c,h)=>{C.set(c,k*n);H.set(h,k*n);if(!--left){col.needsUpdate=nrm.needsUpdate=true;made.ready=true;}};
-  const here=()=>{const l=todo.splice(0);if(l.length)bake(S,l,got);};
+// how big one tile is on a character, in metres, in layer order 16 to 25
+export const BODY=[.24,.44,.42,.2,.3,.26,.26,.36,.3,.22];
+let made;
+export function surfaces(){if(made)return made;const phone=matchMedia('(pointer:coarse)').matches;
+  const T=(d,S,n,cs)=>{const t=new THREE.DataArrayTexture(d,S,S,n);t.colorSpace=cs;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=phone?2:4;t.needsUpdate=true;return t;};
+  const set=(S,first,count)=>{const n=S*S*4,C=new Uint8Array(n*count).fill(200),H=new Uint8Array(n*count);for(let i=0;i<C.length;i+=4){C[i+3]=255;H[i]=H[i+1]=127;H[i+2]=30;H[i+3]=127;}return{S,n,first,C,H,col:T(C,S,count,THREE.SRGBColorSpace),nrm:T(H,S,count,THREE.NoColorSpace)};};
+  const M=set(phone?512:1024,0,COUNT),B=set(phone?256:512,COUNT,BODY.length);made={col:M.col,nrm:M.nrm,bcol:B.col,bnrm:B.nrm,raw:[M.C,M.H,M.S],braw:[B.C,B.H,B.S],ready:false};
+  // the slowest layers first, dealt out to a few workers. If workers aren't allowed, do it here.
+  const todo=[1,5,4,7,9,3,2,10,8,6,14,15,0,11,12,13,16,17,18,19,20,21,22,23,24,25];let left=todo.length;const of=k=>k<COUNT?M:B;
+  const got=(k,c,h)=>{const s=of(k);s.C.set(c,(k-s.first)*s.n);s.H.set(h,(k-s.first)*s.n);if(!--left){for(const s of[M,B])s.col.needsUpdate=s.nrm.needsUpdate=true;made.ready=true;}};
+  const here=l=>{for(const s of[M,B]){const q=l.filter(k=>of(k)==s);if(q.length)bake(s.S,q,got);}};
   made.done=new Promise(ok=>{const iv=setInterval(()=>{if(made.ready){clearInterval(iv);ok();}},60);});
   try{const url=URL.createObjectURL(new Blob([`const bake=${bake.toString()};onmessage=e=>bake(e.data[0],e.data[1],(k,c,h)=>postMessage([k,c,h],[c.buffer,h.buffer]));`],{type:'text/javascript'})),m=Math.max(1,Math.min(4,(navigator.hardwareConcurrency||4)-1)),lists=Array.from({length:m},()=>[]);
-    todo.forEach((k,i)=>lists[i%m].push(k));let bad=0;for(const l of lists){const w=new Worker(url);let k=0;w.onmessage=e=>{got(...e.data);if(++k==l.length)w.terminate();};w.onerror=e=>{e.preventDefault();w.terminate();const rest=l.slice(k);k=99;if(rest.length)setTimeout(()=>bake(S,rest,got),bad++*30);};w.postMessage([S,l]);}todo.length=0;}
-  catch{setTimeout(here,0);}
+    todo.forEach((k,i)=>lists[i%m].push(k));let bad=0;for(const l of lists){const w=new Worker(url),wait=new Set(l);w.onmessage=e=>{got(...e.data);wait.delete(e.data[0]);if(!wait.size)w.terminate();};w.onerror=e=>{e.preventDefault();w.terminate();const rest=[...wait];wait.clear();if(rest.length)setTimeout(()=>here(rest),bad++*30);};for(const s of[M,B]){const q=l.filter(k=>of(k)==s);if(q.length)w.postMessage([s.S,q]);}}}
+  catch{setTimeout(()=>here(todo),0);}
   return made;}

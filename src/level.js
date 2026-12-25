@@ -92,7 +92,7 @@ export class Level{
     const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),world({map:t}));m.position.set(x,y,z);m.rotation.y=ry;this.g.add(m);this.p.box('#4b505c',w+.12,h+.12,.08,x-Math.sin(ry)*.05,y,z-Math.cos(ry)*.05,0,ry);}
   glow(c,w,h,d,x,y,z){(this.gl??=builder(1)).box(c,w,h,d,x,y,z,0,0,0,Math.min(w,h,d)*.4);}
   // light for a figure or gun standing at p. e: mkEnv uniforms, k: blend
-  light(p,e,k){const s=this.vol.sun,o=this.vol.open;this.vol.at(p,lc);e.uAmb.value.lerp(lc,k);lc.setRGB(...['r','g','b'].map((q,i)=>Math.max(.5,Math.min(1.12,.24+.76*lc[q]/o[i]))));e.uEnv.value.lerp(lc,k);let v=this.w.ray(p.x,p.y,p.z,s.x,s.y,s.z,40,2)?0:1;if(v)for(const c of this.can){const x=c[0]-p.x,y=c[1]-p.y,z=c[2]-p.z,t=x*s.x+y*s.y+z*s.z;if(t>0&&x*x+y*y+z*z-t*t<c[3]*c[3]){v=.15;break;}}e.uSunK.value+=(v-e.uSunK.value)*k;}
+  light(p,e,k){const s=this.vol.sun;this.vol.at(p,lc);e.uAmb.value.lerp(lc,k);let v=this.w.ray(p.x,p.y,p.z,s.x,s.y,s.z,40,2)?0:1;if(v)for(const c of this.can){const x=c[0]-p.x,y=c[1]-p.y,z=c[2]-p.z,t=x*s.x+y*s.y+z*s.z;if(t>0&&x*x+y*y+z*z-t*t<c[3]*c[3]){v=.15;break;}}e.uSunK.value+=(v-e.uSunK.value)*k;}
   // ceiling light: a glowing shade and baked light under it
   bulb(x,y,z,c='#ffdca0',r=5.5,i=1.1){this.p.cylY('#4b505c',.012,.3,x,y-.15,z);this.p.cylY('#3b3f4a',.2,.12,x,y-.34,z,.07,16);this.glow('#fff1c4',.2,.06,.2,x,y-.42,z);this.lamps.push({x,y:y-.6,z,r,c,i});}
   flag(l,x,z){this.flags.push({l,x,z,y:0});}
