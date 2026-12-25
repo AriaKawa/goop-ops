@@ -15,9 +15,9 @@ export const CAMOS={factory:{n:'Factory',b:'#3b3f4a',a:'#23252d',c:'#8a5a36'},gh
 const M=new THREE.Matrix4(),v3=new THREE.Vector3(),cA=new THREE.Color();
 // seg: bevel steps on boxes. mat(hex): [texture layer, accent hex] for textured guns.
 // part(name) starts a separately moving piece. done(cell) splits the result into map tiles so off-screen ones can be skipped.
-export function builder(seg=2,mat=null){const gs=[];let part='body',seed=1;
-  const put=(g,c,x=0,y=0,z=0,rx=0,ry=0,rz=0,ax='z',wear=0)=>{g=g.index?g.toNonIndexed():g;const col=new THREE.Color(c),P=g.attributes.position,N=g.attributes.normal,n=P.count,a=new Float32Array(n*3);for(let i=0;i<n;i++)a.set([col.r,col.g,col.b],i*3);
-    g.setAttribute('color',new THREE.BufferAttribute(a,3));g.deleteAttribute('uv');
+export function builder(seg=2,mat=null,surf=null){const gs=[];let part='body',seed=1;
+  const put=(g,c,x=0,y=0,z=0,rx=0,ry=0,rz=0,ax='z',wear=0)=>{g=g.index?g.toNonIndexed():g;const col=new THREE.Color(c),P=g.attributes.position,N=g.attributes.normal,n=P.count,a=new Float32Array(n*3);for(let i=0;i<n;i++)a.set([col.r,col.g,col.b],i*3);if(surf){const k=surf(g,c,ax,seed++);if(k)for(let i=0;i<n;i++)a.set([k.r,k.g,k.b],i*3);}
+    g.setAttribute('color',new THREE.BufferAttribute(a,3));if(!surf)g.deleteAttribute('uv');
     if(mat){const[l,c2]=mat(c),t=new Float32Array(n*4),k=new Float32Array(n*3);cA.set(c2??c);const ou=(seed*.37)%1,ov=(seed*.61)%1;seed++;for(let i=0;i<n;i+=3){v3.set(0,0,0);for(let q=0;q<3;q++){v3.x+=N.getX(i+q);v3.y+=N.getY(i+q);v3.z+=N.getZ(i+q);}const X=Math.abs(v3.x),Y=Math.abs(v3.y),Z=Math.abs(v3.z);
         for(let q=i;q<i+3;q++){const p=[P.getX(q),P.getY(q),P.getZ(q)];let u,v;if(ax=='y'){u=p[1];v=Y>X&&Y>Z?p[0]:Math.atan2(p[2],p[0])*.02;}else if(X>=Y&&X>=Z){u=p[2];v=p[1];}else if(Y>=Z){u=p[2];v=p[0];}else{u=p[0];v=p[1];}const w=wear?1-Math.max(Math.abs(N.getX(q)),Math.abs(N.getY(q)),Math.abs(N.getZ(q))):0;t.set([u*6.2+ou,v*6.2+ov,l,w],q*4);k.set([cA.r,cA.g,cA.b],q*3);}}
       g.setAttribute('tx',new THREE.BufferAttribute(t,4));g.setAttribute('col2',new THREE.BufferAttribute(k,3));}
@@ -28,7 +28,7 @@ export function builder(seg=2,mat=null){const gs=[];let part='body',seed=1;
     cylY:(c,r,l,x,y,z,r2=r,n=14)=>put(new THREE.CylinderGeometry(r2,r,l,n),c,x,y,z,0,0,0,'y'),
     cylX:(c,r,l,x,y,z,n=12)=>put(new THREE.CylinderGeometry(r,r,l,n),c,x,y,z,0,0,Math.PI/2,'y'),
     tor:(c,R,r,x,y,z,rx=0,arc=6.2832,ry=0)=>put(new THREE.TorusGeometry(R,r,8,22,arc),c,x,y,z,rx,ry),
-    sph:(c,r,x,y,z,sx=1,sy=1,sz=1)=>{const g=new THREE.SphereGeometry(r,18,12);g.scale(sx,sy,sz);put(g,c,x,y,z);},
+    sph:(c,r,x,y,z,sx=1,sy=1,sz=1,ry=0)=>{const g=new THREE.SphereGeometry(r,18,12);g.scale(sx,sy,sz);put(g,c,x,y,z,0,ry,0,'s');},
     ext:(c,pts,w,x=0,y=0,z=0,bev=.003)=>{const s=new THREE.Shape(pts.map(p=>new THREE.Vector2(-p[0],p[1])));const g=new THREE.ExtrudeGeometry(s,{depth:w-2*bev,bevelSize:bev,bevelThickness:bev,bevelSegments:1,curveSegments:6});g.translate(0,0,-(w-2*bev)/2);g.rotateY(Math.PI/2);put(g,c,x,y,z,0,0,0,'z',.0);},
     geo:put,parts:()=>{const by={};for(const g of gs)(by[g.part]??=[]).push(g);for(const k in by)by[k]=mergeGeometries(by[k]);return by;},
     done:cell=>{if(!cell)return mergeGeometries(gs);const by={};for(const g of gs){g.computeBoundingSphere();const c=g.boundingSphere.center;(by[Math.floor(c.x/cell)+','+Math.floor(c.z/cell)]??=[]).push(g);}return Object.values(by).map(l=>mergeGeometries(l));}};}
@@ -64,10 +64,12 @@ export function gunMat(env){const m=new THREE.MeshToonMaterial({vertexColors:tru
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,u,env??uVol);s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 tx;attribute vec3 col2;varying vec4 vTx;varying vec3 vC2,vWP,vWN;').replace('#include <project_vertex>','#include <project_vertex>\nvTx=tx;vC2=col2;vWP=(modelMatrix*vec4(transformed,1.)).xyz;vWN=normalize(mat3(modelMatrix)*objectNormal);');
     s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>\nuniform mediump sampler2DArray uGun;varying vec4 vTx;varying vec3 vC2,vWP,vWN;\n${env?'uniform vec3 uAmb;uniform float uSunK,uFire;':VOL}`)
       .replace('#include <color_fragment>',`vec4 T=texture(uGun,vec3(vTx.xy,floor(vTx.z+.5)));float gloss=T.g;vec3 base=mix(vColor.rgb,vC2,T.b)*(.42+1.16*T.r);
-        float chip=smoothstep(.05,.2,vTx.w)*smoothstep(.3,.5,T.a+vTx.w*.5);base=mix(base,vTx.z>1.5&&vTx.z<2.5?base*1.7+.05:vec3(.6,.62,.66),chip*.8);gloss=mix(gloss,.95,chip);diffuseColor.rgb=base;`)
+        float chip=smoothstep(.05,.2,vTx.w)*smoothstep(.3,.5,T.a+vTx.w*.5);base=mix(base,vTx.z>1.5&&vTx.z<2.5?base*1.7+.05:vec3(.33,.33,.34),chip*.7*(.35+.65*T.a));gloss=mix(gloss,.95,chip);
+        // carbon, dust and greasy smears
+        vec4 G1=texture(uGun,vec3(vTx.yx*.37+.21,0.)),G2=texture(uGun,vec3(vTx.xy*1.9+.6,1.));float gr=smoothstep(.22,.42,G1.a*.6+G2.a*.5-vTx.w*.2);base=mix(vec3(dot(base,vec3(.3,.6,.1))),base,.84);base=mix(base,base*.42+vec3(.018,.013,.009),gr*.62);base=mix(base,vec3(.21,.17,.125),smoothstep(.3,.5,G2.a*.55+G1.r*.4)*.24);gloss*=1.-gr*.6;diffuseColor.rgb=base;`)
       .replace('vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;',`vec3 nn=normalize(normal),vv=normalize(vViewPosition),ll=directionalLights[0].direction,hh=normalize(ll+vv);
-        float nl=dot(nn,ll),band=smoothstep(-.08,.0,nl)*.55+smoothstep(.34,.42,nl)*.45,sp=pow(max(dot(nn,hh),0.),mix(9.,60.,gloss));
-        float spec=(smoothstep(.3,.42,sp)*.55+smoothstep(.75,.85,sp)*.6)*gloss;vec3 rf=reflect(-vv,nn);float sky=smoothstep(-.05,.12,rf.y)*(1.-smoothstep(.55,.62,rf.y)*.45);float fr=pow(1.-max(dot(nn,vv),0.),3.);
+        float nl=dot(nn,ll),band=max(nl,0.)*.92+.08*smoothstep(-.2,.3,nl),sp=pow(max(dot(nn,hh),0.),mix(9.,60.,gloss));
+        float spec=sp*1.15*gloss*gloss+sp*sp*.4*gloss;vec3 rf=reflect(-vv,nn);float sky=smoothstep(-.25,.4,rf.y)*(1.-smoothstep(.3,1.,rf.y)*.4);float fr=pow(1.-max(dot(nn,vv),0.),3.);
         ${env?`vec3 am=uAmb;float sk=uSunK;`:`vec3 am=ambient(vWP,normalize(vWN));float sk=1.;`}
         vec3 sunL=directionalLights[0].color*.318*sk;vec3 outgoingLight=diffuseColor.rgb*(am*1.4+.05+sunL*band)+(am*1.6)*sky*gloss*(.1+.5*fr)+sunL*spec*.75;
         ${env?`outgoingLight+=diffuseColor.rgb*vec3(1.5,.95,.4)*uFire*(.35+.65*max(0.,nn.y))+vec3(1.,.7,.3)*uFire*fr*gloss;`:''}`);};
@@ -120,12 +122,12 @@ export function weaponParts(id,camo='factory'){const k='p'+id+camo;return cache[
 const farParts=(id,camo)=>cache['f'+id+camo]??=build(id,camo,1).parts();
 export function weaponGeo(id,camo='factory'){const k=id+camo;if(cache[k])return cache[k];const p={...farParts(id,camo)};delete p.shell;delete p.glass;delete p.mag;return cache[k]=mergeGeometries(Object.values(p));}
 let wm,wi,gm;
-export function weaponMesh(id,camo='factory',mat){wm??=gunMat();wi??=ink(1.5,'#17121a',.005);const g=new THREE.Group(),mk=(geo,p)=>{const m=new THREE.Mesh(geo,mat??wm);m.castShadow=true;p.add(m,new THREE.Mesh(geo,wi));};mk(weaponGeo(id,camo),g);const q=farParts(id,camo).mag;if(q){g.mag=new THREE.Group();mk(q,g.mag);g.add(g.mag);}return g;}
+export function weaponMesh(id,camo='factory',mat){wm??=gunMat();wi??=ink(1.,'#17121a',.004);const g=new THREE.Group(),mk=(geo,p)=>{const m=new THREE.Mesh(geo,mat??wm);m.castShadow=true;p.add(m,new THREE.Mesh(geo,wi));};mk(weaponGeo(id,camo),g);const q=farParts(id,camo).mag;if(q){g.mag=new THREE.Group();mk(q,g.mag);g.add(g.mag);}return g;}
 // name plate on the receiver
 const PLATE={roaster:[.0262,.062,-.115],crackler:[.0224,.034,-.055],goober:[.0304,.052,-.17],longshell:[.0226,.03,-.085],shaker:[.0224,.054,-.128],tapper:[.0224,.062,-.135],pocket:[.0154,.036,-.1]};
 const label=id=>{const c=document.createElement('canvas');c.width=512;c.height=96;const g=c.getContext('2d');g.fillStyle='#fff';g.textBaseline='middle';g.font='italic 58px Lilita,Impact,sans-serif';g.fillText(WEAPONS[id].name.toUpperCase(),6,40,360);g.font='600 22px sans-serif';g.fillText('CAL. .NUT   GOOP WORKS',8,82);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;};
 /* The gun in your hands: every piece is its own mesh so it can move. */
-export function viewGun(id,camo,env){const mat=gunMat(env),line=ink(1.5,'#17121a',.0035),G=new THREE.Group(),P=weaponParts(id,camo);G.p={};for(const n in P){const o=new THREE.Group();if(n=='glass'){gm??=new THREE.MeshBasicMaterial({color:'#8fdcff',transparent:true,opacity:.16,side:2,depthWrite:false});o.add(new THREE.Mesh(P[n],gm));}else o.add(new THREE.Mesh(P[n],mat),new THREE.Mesh(P[n],line));G.add(o);G.p[n]=o;}
+export function viewGun(id,camo,env){const mat=gunMat(env),line=ink(.7,'#0f0d10',.0016),G=new THREE.Group(),P=weaponParts(id,camo);G.p={};for(const n in P){const o=new THREE.Group();if(n=='glass'){gm??=new THREE.MeshBasicMaterial({color:'#8fdcff',transparent:true,opacity:.16,side:2,depthWrite:false});o.add(new THREE.Mesh(P[n],gm));}else o.add(new THREE.Mesh(P[n],mat),new THREE.Mesh(P[n],line));G.add(o);G.p[n]=o;}
   if(G.p.shell)G.p.shell.visible=false;const pl=PLATE[id],t=label(id);G.txt=new THREE.MeshBasicMaterial({map:t,transparent:true,opacity:.8,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});for(const s of[1,-1]){const m=new THREE.Mesh(new THREE.PlaneGeometry(id=='pocket'?.05:.07,id=='pocket'?.0094:.0131),G.txt);m.position.set(s*pl[0],pl[1],pl[2]);m.rotation.y=s*Math.PI/2;(id=='pocket'?G:G.p.body).add(m);}
   // a peanut on a chain
   const b=builder(2,()=>[LAY.poly]);for(let i=0;i<4;i++)b.tor('#c9ccd2',.0032,.0009,0,-.004-i*.0054,0,0,6.2832,i%2?1.57:0);b.sph('#fbb94f',.0098,0,-.033,0,1,1.05,.9);b.sph('#fbb94f',.0118,0,-.048,0,1,1.05,.9);b.cylY('#fbb94f',.0083,.016,0,-.04,0);for(const s of[1,-1]){b.sph('#ffffff',.0036,s*.0036-.0,-.031,.0085);b.sph('#111111',.0014,s*.0036,-.031,.0117);}const cg=b.done(),ch=G.charm=new THREE.Group();ch.add(new THREE.Mesh(cg,mat),new THREE.Mesh(cg,line));ch.position.set(id=='longshell'?-.024:id=='goober'?-.032:-.02,id=='pocket'?.022:id=='longshell'?.01:.024,id=='pocket'?-.13:id=='longshell'?-.2:id=='crackler'?-.165:-.185);ch.rotation.y=-1.2;G.add(ch);

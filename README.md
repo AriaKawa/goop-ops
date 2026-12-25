@@ -1,6 +1,6 @@
 # Goop Ops
 
-A cel-shaded arcade shooter with seven characters from the BurntPeanut animated videos.
+An arcade shooter with worn, gritty maps and seven characters from the BurntPeanut animated videos.
 Unofficial fan project, not affiliated with anyone it depicts.
 
 To play, open `index.html` in a browser. It works offline, and GitHub Pages serves the same file as the website.
@@ -25,7 +25,9 @@ You need Node 20 or newer.
 | Maps | `src/level.js` (`nutville()` and `yard()`) |
 | Modes, bot difficulty, killstreaks, movement | `src/game.js` |
 | Menus, HUD, controls | `src/main.js`, `src/style.css` |
-| Outline thickness and shading steps | `src/toon.js` |
+| Surface textures: rust, dirt, wood, concrete, grass | `src/surface.js` (one short function per material) |
+| Clouds | `sculpt/sky.mjs`: `node sculpt/sky.mjs`, then `python3 art/webp.py` (needs Pillow), then build |
+| Character outlines and shading, how scenery is lit and dirtied | `src/toon.js` |
 | Sounds (all synthesised) | `src/audio.js` |
 
 If you edit a model in Blender, don't run `npm run models` afterwards, because it overwrites the `.glb` files.

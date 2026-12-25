@@ -3,12 +3,15 @@
 import*as THREE from'three';
 const S=.5,TOP=9;
 const one=new THREE.Data3DTexture(new Uint8Array([110,110,110,0]),1,1,1);one.needsUpdate=true;
-export const uVol={uVol:{value:one},uV0:{value:new THREE.Vector3()},uV1:{value:new THREE.Vector3(1,1,1)},uSunDir:{value:new THREE.Vector3(.4,.8,.4).normalize()}};
+// a 32-cube of random values: soft noise for one texture read
+const n3=(()=>{let q=5;const t=new THREE.Data3DTexture(new Uint8Array(32768).map(()=>(q=(q*16807)%2147483647)>>8&255),32,32,32);t.format=THREE.RedFormat;t.minFilter=t.magFilter=THREE.LinearFilter;t.wrapS=t.wrapT=t.wrapR=THREE.RepeatWrapping;t.unpackAlignment=1;t.needsUpdate=true;return t;})();export const uN3={value:n3};
+export const uVol={uN3,uVol:{value:one},uV0:{value:new THREE.Vector3()},uV1:{value:new THREE.Vector3(1,1,1)},uSunDir:{value:new THREE.Vector3(.4,.8,.4).normalize()}};
 // shared GLSL. ambient(p,n) gives the baked light arriving at a point
+export const NOISE=`uniform mediump sampler3D uN3;
+float vnoise(vec3 p){p=vec3(.8*p.x+.36*p.y-.48*p.z,-.6*p.x+.48*p.y-.64*p.z,.8*p.y+.6*p.z);vec3 i=floor(p),f=p-i;return texture(uN3,(i+f*f*(3.-2.*f)+.5)/32.).r;}`;
 export const VOL=`uniform mediump sampler3D uVol;uniform vec3 uV0,uV1,uSunDir;
 vec3 ambient(vec3 p,vec3 n){vec3 q=(p+n*.42-uV0)*uV1;vec4 v=texture(uVol,clamp(q,0.,1.));vec4 f=texture(uVol,clamp((p+n*.8-uV0)*uV1,0.,1.));float ao=1.-.72*smoothstep(.1,.64,min(v.a,f.a+.14));return mix(v.rgb,f.rgb,.35)*ao*(.86+.14*n.y);}
-float hash3(vec3 p){return fract(sin(dot(p,vec3(12.99,78.23,37.72)))*43758.5);}
-float vnoise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(hash3(i),hash3(i+vec3(1,0,0)),f.x),mix(hash3(i+vec3(0,1,0)),hash3(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash3(i+vec3(0,0,1)),hash3(i+vec3(1,0,1)),f.x),mix(hash3(i+vec3(0,1,1)),hash3(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
+`+NOISE;
 const lin=new THREE.Color();
 export class LightVol{
   // o: size, sun dir, sky / sunCol colours, lamps [{x,y,z,r,c,i}]
