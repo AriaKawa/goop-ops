@@ -12,6 +12,7 @@ You need Node 20 or newer.
     npm install
     npm run build     # packs everything into index.html
     npm run models    # only after editing a character's sculpt
+    node build.mjs --out ../theburntpeanut-games/docs/goop-ops    # copy for the games site, with a Back button
 
 | To change | Edit |
 |---|---|
